@@ -18,8 +18,33 @@ $("spawnMode").onclick=()=>{mode="spawn";status("Click any square to spawn.")};$
 $("ai").onclick=ai;
 async function ai(){if($("opponent").value==="two")return;if(turn===$("human").value){status("It's your turn.");return}if($("opponent").value==="chatgpt"){try{let r=await fetch("/api/move",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({board:B,turn,history:moves,chaos:$("chaos").value})});let d=await r.json();if(!r.ok)throw Error(d.error);apply(d,"ChatGPT")}catch(e){status("ChatGPT API: "+e.message)}return}stockfishChaos()}
 function apply(d,who){save();if(d.action==="spawn"){let p=(d.piece||"Q").toUpperCase();if(!N[p])p="Q";B[d.square]=turn==="w"?p:p.toLowerCase();moves.push(who+" spawned "+N[p])}else{let p=B[d.from];if(p===".")p=turn==="w"?"q":"q";B[d.to]=p;B[d.from]=".";moves.push(who+" teleported "+coord(d.from)+" → "+coord(d.to))}turn=turn==="w"?"b":"w";render();status(who+" cheated.");}
-function stockfishChaos(){// Local built-in chaos fallback; Stockfish adapter can replace its candidate selection.
- let froms=B.map((p,i)=>p!=="."&&((turn==="w")===(p===p.toUpperCase()))?i:-1).filter(i=>i>=0);if(!froms.length){apply({action:"spawn",piece:"Q",square:Math.floor(Math.random()*64)},"Stockfish");return}let f=froms[Math.floor(Math.random()*froms.length)],t=Math.floor(Math.random()*64);apply({from:f,to:t},"Stockfish");let p=["Q","R","B","N","P"][Math.floor(Math.random()*5)],s=Math.floor(Math.random()*64);save();B[s]=turn==="w"?p:p.toLowerCase();moves.push("Stockfish bonus-spawned "+N[p]);render();status("Stockfish Chaos cheated and spawned a bonus piece.");}
+let sfWorker=null,sfReady=null,sfPending=null;
+function engineIndex(square){let file="abcdefgh".indexOf(square[0]),rank=Number(square[1]);return (8-rank)*8+file}
+function engineFen(){
+ let a=B.slice(),kings={w:0,b:0};
+ for(let i=0;i<64;i++){let p=a[i];if(p===".")continue;let side=p===p.toUpperCase()?"w":"b";if(p.toUpperCase()==="K"){if(kings[side]++)a[i]="."}else if(p.toUpperCase()==="P"&&(i<8||i>=56))a[i]=side==="w"?"Q":"q"}
+ for(let side of ["w","b"])if(!kings[side]){let target=side==="w"?60:4;if(a[target]!==".")target=a.findIndex(x=>x===".");if(target>=0)a[target]=side==="w"?"K":"k"}
+ let rows=[];for(let r=0;r<8;r++){let row="",empty=0;for(let c=0;c<8;c++){let p=a[r*8+c];if(p===".")empty++;else{if(empty)row+=empty;empty=0;row+=p}}if(empty)row+=empty;rows.push(row)}
+ return rows.join("/")+" "+(turn==="w"?"w":"b")+" - - 0 1";
+}
+function loadStockfish(){
+ if(sfWorker)return sfReady;
+ sfReady=new Promise((resolve,reject)=>{let timer=setTimeout(()=>reject(Error("Stockfish took too long to load. Check your internet connection.")),30000);sfWorker=new Worker("/stockfish/stockfish-19-lite-single.js");sfWorker.onmessage=e=>{let line=String(e.data||"");if(line==="uciok")sfWorker.postMessage("isready");if(line==="readyok"){clearTimeout(timer);resolve()}if(line.startsWith("bestmove ")&&sfPending){let p=sfPending;sfPending=null;clearTimeout(p.timer);p.resolve(line.split(/\\s+/)[1])}};sfWorker.onerror=()=>{clearTimeout(timer);reject(Error("Could not load Stockfish WASM."))};sfWorker.postMessage("uci")});
+ return sfReady;
+}
+async function stockfishChaos(){
+ try{
+  status("Loading Stockfish 19…");await loadStockfish();
+  let best=await new Promise((resolve,reject)=>{let timer=setTimeout(()=>{sfPending=null;reject(Error("Stockfish search timed out."))},20000);sfPending={resolve,reject,timer};sfWorker.postMessage("position fen "+engineFen());sfWorker.postMessage("go depth 9")});
+  let aiColor=turn;
+  if(best==="(none)"||best==="0000"){apply({action:"spawn",piece:"Q",square:Math.floor(Math.random()*64)},"Stockfish 19");return}
+  let from=best.slice(0,2),to=best.slice(2,4),fi=engineIndex(from),ti=engineIndex(to),promo=best[4];
+  if(promo)B[ti]=aiColor==="w"?promo.toUpperCase():promo.toLowerCase();
+  apply({from:fi,to:ti},"Stockfish 19");
+  let piece=["Q","R","B","N","P"][Math.floor(Math.random()*5)],sq=Math.floor(Math.random()*64);
+  B[sq]=aiColor==="w"?piece:piece.toLowerCase();moves.push("Stockfish chaos bonus: spawned "+N[piece]+" on "+coord(sq));render();status("Stockfish 19 made its engine move, then cheated with a bonus spawn.");
+ }catch(e){status("Stockfish error: "+e.message);$("engine").textContent="Engine unavailable. Check your internet connection, then reload."}
+}
 $("send").onclick=async()=>{let m=$("say").value.trim();if(!m)return;$("say").value="";$("chat").innerHTML+="<br><b>You:</b> "+m.replace(/[&<>]/g,"");try{let r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m,board:B,turn})});let d=await r.json();$("chat").innerHTML+="<br><b>AI:</b> "+String(d.reply||d.error).replace(/[&<>]/g,"")}catch{$("chat").innerHTML+="<br>ChatGPT requires the local API server."}};
 start();
 </script></body></html>
