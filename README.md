@@ -40,3 +40,10 @@ API usage is billed separately from a ChatGPT subscription. Never put the API ke
 - Its suggested move is applied to the live board, then the chaos layer always adds a bonus piece for the AI.
 - The first Stockfish turn downloads the engine files, so an internet connection is required. No npm install is needed.
 - Stockfish is GPL-3.0; see the upstream project and include its license/notices when redistributing the engine files.
+
+
+## Chess piece artwork
+- The board uses the Cburnett chess-piece SVG artwork (the set shown in the supplied reference image).
+- Original artist attribution: Colin M. L. Burnett (Cburnett).
+- Artwork source: Wikimedia Commons, "SVG chess pieces" collection.
+- License: Creative Commons Attribution-ShareAlike 3.0 (CC BY-SA 3.0). The artwork remains subject to that license.
