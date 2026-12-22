@@ -50,7 +50,7 @@ function loadStockfish(){
     if(line.startsWith("STOCKFISH_LOAD_ERROR:")){fail(line.replace("STOCKFISH_LOAD_ERROR:","").trim());return}
     if(line==="uciok")sfWorker.postMessage("isready");
     if(line==="readyok"&&!settled){settled=true;clearTimeout(timer);resolve()}
-    if(line.startsWith("bestmove ")&&sfPending){const p=sfPending;sfPending=null;clearTimeout(p.timer);p.resolve(line.trim().split(/\\s+/)[1])}
+    if(line.startsWith("bestmove ")&&sfPending){const p=sfPending;sfPending=null;clearTimeout(p.timer);const tokens=line.trim().split(/\s+/);const move=tokens[1];if(move)p.resolve(move);else p.reject(Error("Stockfish returned an invalid bestmove line: "+line))}
    };
    sfWorker.onerror=e=>fail("Stockfish worker error: "+(e.message||"engine script failed to load."));
    sfWorker.onmessageerror=()=>fail("Stockfish returned an unreadable message.");
@@ -65,7 +65,7 @@ async function stockfishChaos(){
   let best=await new Promise((resolve,reject)=>{let timer=setTimeout(()=>{sfPending=null;reject(Error("Stockfish search timed out."))},20000);sfPending={resolve,reject,timer};sfWorker.postMessage("position fen "+engineFen());sfWorker.postMessage("go depth 9")});
   let aiColor=turn;
   if(best==="(none)"||best==="0000"){apply({action:"spawn",piece:"Q",square:Math.floor(Math.random()*64)},"Stockfish 19");return}
-  let from=best.slice(0,2),to=best.slice(2,4),fi=engineIndex(from),ti=engineIndex(to),promo=best[4];
+  if(typeof best!=="string"||! /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(best)){throw Error("Stockfish returned an invalid move: "+String(best))}let from=best.slice(0,2),to=best.slice(2,4),fi=engineIndex(from),ti=engineIndex(to),promo=best[4];
   if(promo)B[ti]=aiColor==="w"?promo.toUpperCase():promo.toLowerCase();
   apply({from:fi,to:ti},"Stockfish 19");
   let piece=["Q","R","B","N","P"][Math.floor(Math.random()*5)],sq=Math.floor(Math.random()*64);
