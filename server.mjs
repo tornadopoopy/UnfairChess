@@ -14,6 +14,14 @@ const server=http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,"http://localhost");
   if(req.method==="GET"&&url.pathname==="/"){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});return res.end(page)}
+  if(req.method==="GET"&&/^\\/stockfish\\/stockfish-19-lite-single\\.(js|wasm)$/.test(url.pathname)){
+   const file=url.pathname.split("/").pop();
+   const upstream=await fetch("https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/"+file);
+   if(!upstream.ok){res.writeHead(502,{"Content-Type":"text/plain"});return res.end("Could not retrieve Stockfish engine file: "+upstream.status)}
+   const type=file.endsWith(".wasm")?"application/wasm":"text/javascript; charset=utf-8";
+   res.writeHead(200,{"Content-Type":type,"Cache-Control":"public, max-age=86400"});
+   return res.end(Buffer.from(await upstream.arrayBuffer()));
+  }
   if(req.method==="POST"&&(url.pathname==="/api/chat"||url.pathname==="/api/move")){
    let raw="";for await(const c of req)raw+=c;const data=JSON.parse(raw||"{}");
    if(url.pathname==="/api/chat"){
