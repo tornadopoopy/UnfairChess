@@ -1,6 +1,6 @@
-# Unfair Chess
+# CheatMate
 
-A browser-based chaotic chess prototype with a familiar chess-site layout.
+A browser-based chaotic chess game with a familiar chess-site layout. Kings can be captured, and play continues.
 
 ## Run locally
 1. Install Node.js 18 or newer.
@@ -11,7 +11,9 @@ A browser-based chaotic chess prototype with a familiar chess-site layout.
 No npm install is required.
 
 ## Current prototype
-- Chessboard and free movement (normal chess legality is not enforced).
+- Chessboard and unrestricted movement (normal chess legality is not enforced).
+- Capturing a king does not end the game; CheatMate has no checkmate.
+- Selecting a piece displays destination dots on every other square; occupied squares show a capture ring.
 - Spawn white or black pieces on any square, replacing the square's current occupant.
 - Remove pieces, undo, flip board, restart, and move history.
 - Two-player mode.
