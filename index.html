@@ -44,7 +44,7 @@ function loadStockfish(){
   };
   const timer=setTimeout(()=>fail("Stockfish took too long to start. Check your connection or reload the page."),30000);
   try{
-   sfWorker=new Worker(new URL("./stockfish-worker.js?v=3",document.baseURI));
+   sfWorker=new Worker(new URL("./stockfish-worker.js?v=4",document.baseURI));
    sfWorker.onmessage=e=>{
     const line=String(e.data||"");
     if(line.startsWith("STOCKFISH_LOAD_ERROR:")){fail(line.replace("STOCKFISH_LOAD_ERROR:","").trim());return}
