@@ -14,7 +14,7 @@ const server=http.createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,"http://localhost");
   if(req.method==="GET"&&url.pathname==="/"){res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"});return res.end(page)}
-  if(req.method==="GET"&&url.pathname.startsWith("/stockfish/")&&/^stockfish-19-lite-single\\.(js|wasm)$/.test(url.pathname.split("/").pop())){
+  if(req.method==="GET"&&url.pathname.startsWith("/stockfish/")&&["stockfish-19-lite-single.js","stockfish-19-lite-single.wasm"].includes(url.pathname.split("/").pop())){
    const file=url.pathname.split("/").pop();
    const upstream=await fetch("https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/"+file);
    if(!upstream.ok){res.writeHead(502,{"Content-Type":"text/plain"});return res.end("Could not retrieve Stockfish engine file: "+upstream.status)}
