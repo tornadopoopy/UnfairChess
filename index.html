@@ -6,8 +6,8 @@
 <script>
 const G={K:"King",Q:"Queen",R:"Rook",B:"Bishop",N:"Knight",P:"Pawn",k:"King",q:"Queen",r:"Rook",b:"Bishop",n:"Knight",p:"Pawn"},N={K:"King",Q:"Queen",R:"Rook",B:"Bishop",N:"Knight",P:"Pawn"};
 const PIECE_ART={
- K:"https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg",Q:"https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg",R:"https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg",B:"https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg",N:"https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg",P:"https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg",
- k:"https://upload.wikimedia.org/wikipedia/commons/f/f0/Chess_kdt45.svg",q:"https://upload.wikimedia.org/wikipedia/commons/4/47/Chess_qdt45.svg",r:"https://upload.wikimedia.org/wikipedia/commons/f/ff/Chess_rdt45.svg",b:"https://upload.wikimedia.org/wikipedia/commons/9/98/Chess_bdt45.svg",n:"https://upload.wikimedia.org/wikipedia/commons/e/ef/Chess_ndt45.svg",p:"https://upload.wikimedia.org/wikipedia/commons/c/c7/Chess_pdt45.svg"
+ K:"https://upload.wikimedia.org/wikipedia/commons/4/42/Chess_klt45.svg?v=20261222",Q:"https://upload.wikimedia.org/wikipedia/commons/1/15/Chess_qlt45.svg?v=20261222",R:"https://upload.wikimedia.org/wikipedia/commons/7/72/Chess_rlt45.svg?v=20261222",B:"https://upload.wikimedia.org/wikipedia/commons/b/b1/Chess_blt45.svg?v=20261222",N:"https://upload.wikimedia.org/wikipedia/commons/7/70/Chess_nlt45.svg?v=20261222",P:"https://upload.wikimedia.org/wikipedia/commons/4/45/Chess_plt45.svg?v=20261222",
+ k:"https://upload.wikimedia.org/wikipedia/commons/f/f0/Chess_kdt45.svg?v=20261222",q:"https://upload.wikimedia.org/wikipedia/commons/4/47/Chess_qdt45.svg?v=20261222",r:"https://upload.wikimedia.org/wikipedia/commons/f/ff/Chess_rdt45.svg?v=20261222",b:"https://upload.wikimedia.org/wikipedia/commons/9/98/Chess_bdt45.svg?v=20261222",n:"https://upload.wikimedia.org/wikipedia/commons/e/ef/Chess_ndt45.svg?v=20261222",p:"https://upload.wikimedia.org/wikipedia/commons/c/c7/Chess_pdt45.svg?v=20261222"
 };let B=[],turn="w",sel=-1,flip=false,mode="move",kind="Q",color="w",undo=[],moves=[];
 const $=x=>document.getElementById(x),coord=i=>"abcdefgh"[i%8]+(8-Math.floor(i/8));
 function start(){B="rnbqkbnrpppppppp................................PPPPPPPPRNBQKBNR".split("");turn="w";sel=-1;mode="move";undo=[];moves=[];render();status("New game. Anything goes.");}
@@ -32,8 +32,31 @@ function engineFen(){
  return rows.join("/")+" "+(turn==="w"?"w":"b")+" - - 0 1";
 }
 function loadStockfish(){
- if(sfWorker)return sfReady;
- sfReady=new Promise((resolve,reject)=>{let timer=setTimeout(()=>reject(Error("Stockfish took too long to load. Check your internet connection.")),30000);sfWorker=new Worker(new URL("stockfish-worker.js", document.baseURI));sfWorker.onmessage=e=>{let line=String(e.data||"");if(line==="uciok")sfWorker.postMessage("isready");if(line==="readyok"){clearTimeout(timer);resolve()}if(line.startsWith("bestmove ")&&sfPending){let p=sfPending;sfPending=null;clearTimeout(p.timer);p.resolve(line.trim().split(" ")[1])}};sfWorker.onerror=()=>{clearTimeout(timer);reject(Error("Could not load Stockfish WASM."))};sfWorker.postMessage("uci")});
+ if(sfWorker&&sfReady)return sfReady;
+ sfReady=new Promise((resolve,reject)=>{
+  let settled=false;
+  const fail=message=>{
+   if(settled)return;
+   settled=true;clearTimeout(timer);
+   if(sfWorker){sfWorker.terminate();sfWorker=null}
+   sfReady=null;
+   reject(Error(message));
+  };
+  const timer=setTimeout(()=>fail("Stockfish took too long to load. The engine files may be blocked or unavailable."),30000);
+  try{
+   sfWorker=new Worker(new URL("./stockfish-worker.js?v=2", document.baseURI));
+   sfWorker.onmessage=e=>{
+    let line=String(e.data||"");
+    if(line.startsWith("STOCKFISH_LOAD_ERROR:")){fail(line);return}
+    if(line==="uciok")sfWorker.postMessage("isready");
+    if(line==="readyok"&&!settled){settled=true;clearTimeout(timer);resolve()}
+    if(line.startsWith("bestmove ")&&sfPending){let p=sfPending;sfPending=null;clearTimeout(p.timer);p.resolve(line.trim().split(" ")[1])}
+   };
+   sfWorker.onerror=e=>fail("Stockfish worker failed: "+(e.message||"could not load engine files."));
+   sfWorker.onmessageerror=()=>fail("Stockfish sent an unreadable worker message.");
+   sfWorker.postMessage("uci");
+  }catch(e){fail("Could not start Stockfish: "+e.message)}
+ });
  return sfReady;
 }
 async function stockfishChaos(){
