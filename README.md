@@ -35,7 +35,7 @@ API usage is billed separately from a ChatGPT subscription. Never put the API ke
 
 ## Stockfish Chaos (local engine)
 - Uses Stockfish 19 Lite, single-threaded WebAssembly, in a browser worker.
-- The local server proxies the engine JavaScript and WASM files from jsDelivr so the worker can load them from the same origin.
+- `stockfish-worker.js` is hosted with the site and loads the matching engine JavaScript and WASM from jsDelivr, so Stockfish can run on GitHub Pages as well as locally.
 - Stockfish evaluates a sanitized version of the current board (the game allows positions that standard chess engines cannot represent).
 - Its suggested move is applied to the live board, then the chaos layer always adds a bonus piece for the AI.
 - The first Stockfish turn downloads the engine files, so an internet connection is required. No npm install is needed.

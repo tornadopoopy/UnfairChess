@@ -29,7 +29,7 @@ function engineFen(){
 }
 function loadStockfish(){
  if(sfWorker)return sfReady;
- sfReady=new Promise((resolve,reject)=>{let timer=setTimeout(()=>reject(Error("Stockfish took too long to load. Check your internet connection.")),30000);sfWorker=new Worker("/stockfish/stockfish-19-lite-single.js");sfWorker.onmessage=e=>{let line=String(e.data||"");if(line==="uciok")sfWorker.postMessage("isready");if(line==="readyok"){clearTimeout(timer);resolve()}if(line.startsWith("bestmove ")&&sfPending){let p=sfPending;sfPending=null;clearTimeout(p.timer);p.resolve(line.trim().split(" ")[1])}};sfWorker.onerror=()=>{clearTimeout(timer);reject(Error("Could not load Stockfish WASM."))};sfWorker.postMessage("uci")});
+ sfReady=new Promise((resolve,reject)=>{let timer=setTimeout(()=>reject(Error("Stockfish took too long to load. Check your internet connection.")),30000);sfWorker=new Worker(new URL("stockfish-worker.js", document.baseURI));sfWorker.onmessage=e=>{let line=String(e.data||"");if(line==="uciok")sfWorker.postMessage("isready");if(line==="readyok"){clearTimeout(timer);resolve()}if(line.startsWith("bestmove ")&&sfPending){let p=sfPending;sfPending=null;clearTimeout(p.timer);p.resolve(line.trim().split(" ")[1])}};sfWorker.onerror=()=>{clearTimeout(timer);reject(Error("Could not load Stockfish WASM."))};sfWorker.postMessage("uci")});
  return sfReady;
 }
 async function stockfishChaos(){
