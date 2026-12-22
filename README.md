@@ -1,6 +1,6 @@
-# CheatMate
+# Unfair Chess
 
-A browser-based chaotic chess game with a familiar chess-site layout. Kings can be captured, and play continues.
+A browser-based chaotic chess game with a familiar chess-site layout. Capturing either king triggers a “CHEAT MATE!” announcement; play continues.
 
 ## Run locally
 1. Install Node.js 18 or newer.
