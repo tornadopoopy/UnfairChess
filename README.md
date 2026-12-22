@@ -33,7 +33,10 @@ $env:OPENAI_MODEL="gpt-4.1-mini"
 
 API usage is billed separately from a ChatGPT subscription. Never put the API key in `index.html` or commit it.
 
-## Stockfish status
-The current browser prototype has a temporary local chaos-move fallback. It is **not yet wired to the Stockfish engine**. The next implementation step is adding the Stockfish WASM worker and using its evaluation as the basis for a move that is then deliberately modified by the always-cheating layer (including bonus piece spawns).
-
-Stockfish is GPL-3.0. Include the appropriate license and notices if distributing a bundled engine.
+## Stockfish Chaos (local engine)
+- Uses Stockfish 19 Lite, single-threaded WebAssembly, in a browser worker.
+- The local server proxies the engine JavaScript and WASM files from jsDelivr so the worker can load them from the same origin.
+- Stockfish evaluates a sanitized version of the current board (the game allows positions that standard chess engines cannot represent).
+- Its suggested move is applied to the live board, then the chaos layer always adds a bonus piece for the AI.
+- The first Stockfish turn downloads the engine files, so an internet connection is required. No npm install is needed.
+- Stockfish is GPL-3.0; see the upstream project and include its license/notices when redistributing the engine files.
